@@ -34,3 +34,21 @@ Das Kamerabild bleibt lokal. Die Handerkennung (MediaPipe Hand Landmarker) läuf
 ## Tests
 
 `node --test test/gestures.test.mjs` prüft die Gestenlogik ohne Kamera.
+
+## Weiterarbeiten am Mac Neo
+
+```
+git clone https://github.com/arti295/xreal-handtest
+cd xreal-handtest
+claude
+```
+
+Claude Code liest beim Start `CLAUDE.md` (Ziel, Stand, Regeln, nächste Schritte). Die Seite lokal starten:
+
+```
+python3 -m http.server 8000
+```
+
+und im Browser http://localhost:8000 öffnen.
+
+Hintergrund in `docs/`: `handtracking-bericht.md` (Handtracking-Optionen, Empfehlung zur XREAL Eye), `xreal-kurzfassung.md` (Kurzfassung des XREAL-One-Pro-Berichts) und `xreal-bericht-gesamt.md` (vollständiger Bericht).
