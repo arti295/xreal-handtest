@@ -1,9 +1,11 @@
 import * as G from './gestures.js';
+import { evaluate, toCsv, RUNS_NEEDED } from './evaluate.js';
 
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const KEY_SETTINGS = 'handtest.settings.v1';
 const KEY_RUNS = 'handtest.runs.v1';
+const KEY_FATIGUE = 'handtest.fatigue.v1';
 const DRILL_COUNT = 10;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,6 +19,7 @@ const el = {
   form: $('#settings'), hud: $('#hud'), hudN: $('#hud-n'), hudMiss: $('#hud-miss'),
   target: $('#target'), targetN: $('#target-n'),
   runs: $('#runs'), runsEmpty: $('#results-empty'),
+  evalBox: $('#eval'), evalTable: $('#eval-table'), btnExport: $('#btn-drill-export'),
 };
 
 /* ---------- Einstellungen ---------- */
@@ -79,6 +82,7 @@ const swipe = new G.SwipeDetector();
 const still = new G.HoldStillDetector({ holdMs: 650 });
 const rel = new G.RelativeCursor();
 const meter = new G.RateMeter(2000);
+const runMeter = new G.RateMeter(Infinity); // Messwerte über einen ganzen Durchgang
 
 const cur = { x: innerWidth / 2, y: innerHeight / 2, close: 0, pinched: false, seen: false };
 let landmarker = null;
@@ -243,6 +247,7 @@ function onResult(res, t, inferMs) {
   const idx = settings.source === 'hand' ? G.pickHand(hands, settings.hand) : -1;
   const found = idx >= 0 && res.landmarks?.[idx];
   meter.push(t, Boolean(found), inferMs);
+  if (run && settings.source === 'hand') runMeter.push(t, Boolean(found), inferMs);
   drawPreview(res, idx);
   if (settings.source !== 'hand') return;
   if (!found) { handLost(); return; }
@@ -505,6 +510,7 @@ function startDrill() {
   el.hud.hidden = false;
   el.hudMiss.textContent = '0';
   showTarget();
+  runMeter.reset();
   run.start(performance.now());
 }
 
@@ -541,7 +547,11 @@ function finishDrill() {
   runs.unshift({
     n, source: settings.source, mode: settings.mode, hand: settings.hand,
     gain: settings.gain, smooth: settings.smooth, pinch: settings.pinch, tsize: settings.tsize,
-    totalMs: s.totalMs, meanMs: s.meanMs, misses: s.misses,
+    totalMs: s.totalMs, meanMs: s.meanMs, medianMs: s.medianMs, times: s.times, misses: s.misses,
+    at: new Date().toISOString(), area: `${Math.round(run.w)}x${Math.round(run.h)}`,
+    ...(settings.source === 'hand' && {
+      fps: runMeter.fps(), rate: runMeter.rate(), inferMs: runMeter.inferMs(), delegate,
+    }),
   });
   writeStore(KEY_RUNS, runs.slice(0, 40));
   stopDrill();
@@ -565,6 +575,8 @@ function renderRuns() {
   body.replaceChildren();
   el.runs.hidden = runs.length === 0;
   el.runsEmpty.hidden = runs.length > 0;
+  el.btnExport.disabled = runs.length === 0;
+  renderEval(runs);
   const best = runs.reduce((b, r) => (b === null || r.totalMs < b.totalMs ? r : b), null);
   for (const r of runs) {
     const tr = document.createElement('tr');
@@ -575,7 +587,7 @@ function renderRuns() {
       : `Empf. ${r.gain}, Glättung ${r.smooth}, Pinch ${r.pinch}, Ziele ${SIZE_NAME[r.tsize] || r.tsize}`;
     const cells = [
       [String(r.n), ''], [input, ''], [conf, ''],
-      [`${nf1.format(r.totalMs / 1000)} s`, 'num'], [`${nf2.format(r.meanMs / 1000)} s`, 'num'], [String(r.misses), 'num'],
+      [`${nf1.format(r.totalMs / 1000)} s`, 'num'], [seconds(r.medianMs), 'num'], [String(r.misses), 'num'],
     ];
     for (const [text, cls] of cells) {
       const td = document.createElement('td');
@@ -583,8 +595,88 @@ function renderRuns() {
       if (cls) td.className = cls;
       tr.append(td);
     }
+    if (r.fps !== undefined) {
+      addMeta(tr.cells[2], `${nf0.format(r.fps)} Bilder/s, Hand erkannt ${nf0.format(r.rate * 100)} %, Rechenzeit ${nf0.format(r.inferMs)} ms`);
+    }
     body.append(tr);
   }
+}
+
+function seconds(ms) { return Number.isFinite(ms) ? `${nf2.format(ms / 1000)} s` : '–'; }
+
+function addMeta(cell, text, tone) {
+  const span = document.createElement('span');
+  span.className = 'runs__meta';
+  span.textContent = text;
+  if (tone) span.dataset.tone = tone;
+  cell.append(span);
+}
+
+/* ---------- Auswertung Hand gegen Maus ---------- */
+
+const VARIANT_NAME = { mouse: 'Maus', abs: 'Luft', rel: 'Tisch' };
+const VERDICT = {
+  ok: 'alltagstauglich',
+  slow: 'zu langsam',
+  misses: 'zu viele Fehlgriffe',
+  'slow-and-misses': 'zu langsam, zu viele Fehlgriffe',
+  'no-mouse': 'Maus-Läufe in dieser Zielgröße fehlen',
+};
+
+function renderEval(runs) {
+  const rows = evaluate(runs);
+  el.evalBox.hidden = rows.length === 0;
+  const body = el.evalTable.tBodies[0];
+  body.replaceChildren();
+  for (const r of rows) {
+    const tr = body.insertRow();
+    const cells = [
+      `${VARIANT_NAME[r.variant]}, ${SIZE_NAME[r.tsize] || r.tsize}`, seconds(r.medianMs),
+      r.ratio === null ? '–' : `${nf2.format(r.ratio)}-fach`, nf1.format(r.misses),
+    ];
+    cells.forEach((text, i) => {
+      const td = tr.insertCell();
+      td.textContent = text;
+      if (i) td.className = 'num';
+    });
+    const count = `${r.count} von ${RUNS_NEEDED} Läufen`;
+    if (r.verdict === null) { addMeta(tr.cells[0], count); continue; }
+    const early = r.preliminary && r.verdict !== 'no-mouse' ? 'vorläufig ' : '';
+    addMeta(tr.cells[0], `${early}${VERDICT[r.verdict]}`, r.verdict === 'ok' ? 'ok' : r.verdict === 'no-mouse' ? '' : 'error');
+    addMeta(tr.cells[0], count);
+  }
+}
+
+/* ---------- Armmüdigkeit und Export ---------- */
+
+const fatigueInputs = $$('input[data-fatigue]');
+
+function renderFatigue() {
+  const saved = readStore(KEY_FATIGUE, {});
+  for (const i of fatigueInputs) {
+    const v = saved[i.dataset.fatigue] || 0;
+    i.value = v;
+    $(`output[data-fatigue-out="${i.dataset.fatigue}"]`).textContent = v || 'offen';
+    i.setAttribute('aria-valuetext', v ? String(v) : 'offen');
+  }
+}
+
+for (const i of fatigueInputs) {
+  i.addEventListener('input', () => {
+    writeStore(KEY_FATIGUE, { ...readStore(KEY_FATIGUE, {}), [i.dataset.fatigue]: Number(i.value) });
+    renderFatigue();
+  });
+}
+
+function exportRuns() {
+  // BOM, damit Excel die Umlaute richtig liest.
+  const blob = new Blob(['\uFEFF', toCsv(readStore(KEY_RUNS, []), readStore(KEY_FATIGUE, {}))], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `handtest-${new Date().toLocaleDateString('sv-SE')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 /* ---------- Panels, Knöpfe, Tastatur ---------- */
@@ -616,7 +708,9 @@ el.btnFull.addEventListener('click', () => {
   }
 });
 $('#btn-drill-start').addEventListener('click', startDrill);
-$('#btn-drill-clear').addEventListener('click', () => { writeStore(KEY_RUNS, []); renderRuns(); toast('Liste geleert'); });
+$('#btn-drill-clear').addEventListener('click', () => { writeStore(KEY_RUNS, []); writeStore(KEY_FATIGUE, {}); renderRuns(); renderFatigue(); toast('Liste geleert'); });
+
+el.btnExport.addEventListener('click', exportRuns);
 
 el.form.addEventListener('input', formToSettings);
 el.form.addEventListener('change', formToSettings);
@@ -674,6 +768,7 @@ settingsToForm();
 applySettings();
 layoutWindows();
 renderRuns();
+renderFatigue();
 
 // Für automatische Tests ohne Kamera: künstliche Handergebnisse einspeisen.
 window.handtest = {

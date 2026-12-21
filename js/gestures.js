@@ -1,5 +1,7 @@
 // Reine Gesten-Logik ohne DOM, damit sie sich in Node testen lässt.
 
+import { median } from './evaluate.js';
+
 export const LM = {
   WRIST: 0, THUMB_TIP: 4,
   INDEX_MCP: 5, INDEX_PIP: 6, INDEX_TIP: 8,
@@ -280,6 +282,8 @@ export class TargetRun {
       hits: n,
       misses: this.misses,
       totalMs: total,
+      times: [...this.times],
+      medianMs: median(this.times) ?? 0,
       meanMs: n ? this.times.reduce((a, b) => a + b, 0) / n : 0,
       accuracy: n + this.misses ? n / (n + this.misses) : 0,
     };

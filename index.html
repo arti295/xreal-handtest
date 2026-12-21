@@ -126,7 +126,7 @@
 
     <section class="panel" id="panel-drill" aria-labelledby="h-drill" hidden>
       <h2 id="h-drill">Zielübung</h2>
-      <p class="note">Zehn Ziele erscheinen nacheinander. Jedes mit einem Pinch treffen. Ein Pinch daneben zählt als Fehlgriff. Die aktuellen Einstellungen werden mitgeschrieben, so lassen sich Varianten vergleichen.</p>
+      <p class="note">Zehn Ziele erscheinen nacheinander. Jedes mit einem Pinch treffen. Ein Pinch daneben zählt als Fehlgriff. Die aktuellen Einstellungen werden mitgeschrieben, so lassen sich Varianten vergleichen. Je Variante drei Durchgänge machen und das Fenster dabei gleich groß lassen.</p>
       <fieldset class="seg">
         <legend>Zielgröße</legend>
         <label><input type="radio" name="tsize" value="24"><span>Klein</span></label>
@@ -135,13 +135,37 @@
       </fieldset>
       <div class="row">
         <button type="button" class="btn btn--primary" id="btn-drill-start">Übung starten</button>
+        <button type="button" class="btn btn--ghost" id="btn-drill-export">Als CSV sichern</button>
         <button type="button" class="btn btn--ghost" id="btn-drill-clear">Liste leeren</button>
       </div>
+      <div class="results" id="eval" hidden>
+        <h3>Hand gegen Maus</h3>
+        <table class="runs" id="eval-table">
+          <thead>
+            <tr><th scope="col">Variante</th><th scope="col" class="num">Median pro Ziel</th><th scope="col" class="num">zur Maus</th><th scope="col" class="num">Fehlgriffe pro Lauf</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint">Faustregel, kein Messstandard: höchstens doppelte Maus-Zeit und weniger als ein Fehlgriff pro Lauf. Es zählen die letzten drei Läufe mit gleichen Einstellungen.</p>
+      </div>
+      <div class="form">
+        <h3>Armmüdigkeit nach 5 Minuten</h3>
+        <label class="range">
+          <span class="range__head"><span>In der Luft</span><output class="figure" data-fatigue-out="abs">offen</output></span>
+          <input type="range" data-fatigue="abs" min="0" max="10" step="1" value="0">
+        </label>
+        <label class="range">
+          <span class="range__head"><span>Auf dem Tisch</span><output class="figure" data-fatigue-out="rel">offen</output></span>
+          <input type="range" data-fatigue="rel" min="0" max="10" step="1" value="0">
+          <span class="hint">1 = locker, 10 = Arm muss runter, ganz links = noch offen</span>
+        </label>
+      </div>
       <div class="results">
+        <h3>Durchgänge</h3>
         <p class="note" id="results-empty">Noch keine Durchgänge. Die Ergebnisse bleiben nur in diesem Browser.</p>
         <table class="runs" id="runs" hidden>
           <thead>
-            <tr><th scope="col">Nr.</th><th scope="col">Eingabe</th><th scope="col">Einstellung</th><th scope="col" class="num">Zeit</th><th scope="col" class="num">pro Ziel</th><th scope="col" class="num">Fehlgriffe</th></tr>
+            <tr><th scope="col">Nr.</th><th scope="col">Eingabe</th><th scope="col">Einstellung</th><th scope="col" class="num">Zeit</th><th scope="col" class="num">Median pro Ziel</th><th scope="col" class="num">Fehlgriffe</th></tr>
           </thead>
           <tbody></tbody>
         </table>

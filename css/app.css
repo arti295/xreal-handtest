@@ -52,6 +52,7 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 .btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
 .btn:disabled { cursor: progress; background: var(--color-paper-3); color: var(--color-muted); box-shadow: none; }
 .btn[aria-expanded="true"] { background: var(--color-paper-3); }
+.btn--ghost:disabled { cursor: default; }
 .btn--primary[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
 
 .chip {
@@ -148,6 +149,12 @@ html:not(.js) .panel { position: static; }
 .runs .num { text-align: right; }
 .runs td.num { font-family: var(--font-display); color: var(--color-ink); font-size: var(--text-md); }
 .runs tr.is-best td.num:nth-last-child(3) { box-shadow: inset 0 -2px 0 0 var(--color-accent); }
+
+.runs__meta { display: block; font-size: var(--text-xs); color: var(--color-muted); }
+.runs__meta[data-tone="ok"] { color: var(--color-success); }
+.runs__meta[data-tone="error"] { color: var(--color-error); }
+.results { display: flex; flex-direction: column; gap: var(--space-xs); }
+#panel-drill { --panel-w: 460px; }
 
 /* Drill */
 .hud {

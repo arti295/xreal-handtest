@@ -13,11 +13,13 @@ Fertig:
 - Gesten: Pinch greift/klickt, Pinch halten und bewegen verschiebt Fenster, schnelles Wischen wechselt das Fenster, offene Hand ruhig halten lässt los.
 - Cursor-Modi "In der Luft" (absolut) und "Auf dem Tisch" (relativ wie Trackpad), Eingabe "Maus zum Vergleich".
 - Einstellungen: Hand, Empfindlichkeit, Glättung (One-Euro-Filter), Pinch-Schwelle, Wischen, Kamera-Vorschau. Gespeichert in localStorage.
-- Zielübung: 10 Ziele, misst Gesamtzeit, Zeit pro Ziel, Fehlgriffe; Ergebnisse mit den Einstellungen in localStorage.
+- Zielübung: 10 Ziele, misst Gesamtzeit, Median pro Ziel, Fehlgriffe, bei der Hand auch Bilder/s, Erkennungsrate und Rechenzeit über den Lauf; Ergebnisse mit den Einstellungen in localStorage.
+- Auswertung "Hand gegen Maus" je Zielgröße nach der Faustregel (letzte drei Läufe mit gleichen Einstellungen), Armmüdigkeit je Cursor-Modus, CSV-Export.
 - Messanzeige: Bilder pro Sekunde, Erkennungsrate, Rechenzeit.
 
 Getestet:
-- `node --test test/gestures.test.mjs`: 15 von 15 Tests bestanden (Gestenlogik ohne Kamera).
+- Offline-Tests: 22 von 22 bestanden (15 Gestenlogik, 7 Auswertung). Auf dem Neo ist kein Node installiert, dort liefen sie im Browser mit nachgebildetem `node:test`/`assert`.
+- Zielübung mit Auswertung und Export am Neo im Browser mit künstlicher Maus und künstlichen Handpunkten durchgespielt.
 - `test/browser.mjs` wurde auf dem Entwicklungsrechner mit Chrome-Fake-Kamera und künstlichen Handpunkten gefahren (Greifen, Verschieben, Pinch-Klick, Wischen, Maus-Zielübung, Kamera-Pipeline). Braucht Playwright, das hier nicht installiert ist; nur nach Artems Okay einrichten.
 
 Nicht getestet:
@@ -30,8 +32,10 @@ Nicht getestet:
 | `index.html` | Seite mit vier Testfenstern, Einstellungen, Zielübung, Anleitung |
 | `js/app.js` | Kamera, MediaPipe, Cursor, Greifen/Verschieben, Zielübung, Speichern; `window.handtest` als Testschnittstelle (`feed`, `state`) |
 | `js/gestures.js` | reine Gestenlogik ohne DOM: OneEuro, PinchDetector, SwipeDetector, HoldStillDetector, absoluteMap, RelativeCursor, RateMeter, TargetRun |
+| `js/evaluate.js` | reine Auswertung ohne DOM: median, evaluate (Hand gegen Maus), toCsv |
 | `css/` | `tokens.css`, `base.css`, `app.css` (dunkles Design, auf der Brille wirkt Schwarz durchsichtig) |
 | `test/gestures.test.mjs` | Offline-Tests der Gestenlogik (node:test, keine Pakete nötig) |
+| `test/evaluate.test.mjs` | Offline-Tests der Auswertung |
 | `test/browser.mjs` | Browser-Prüfung mit Playwright und Chrome-Fake-Kamera: `node test/browser.mjs <playwright-pfad> <url> <screenshot-ordner>` |
 | `docs/handtracking-bericht.md` | Handtracking-Optionen (XREAL Eye, SDK, MediaPipe am Mac, Leap, Mudra, Ergonomie) mit Empfehlung |
 | `docs/xreal-kurzfassung.md` | Kurzfassung des XREAL-One-Pro-Berichts |
@@ -39,7 +43,7 @@ Nicht getestet:
 
 ## Testen
 
-1. Offline: `node --test test/gestures.test.mjs` (Node ab 18, keine Installation nötig).
+1. Offline: `node --test test/*.test.mjs` (Node ab 18, keine Pakete nötig; auf dem Neo fehlt Node).
 2. Lokal: `python3 -m http.server 8000` im Repo-Ordner, dann http://localhost:8000 öffnen.
 3. Die Kamera geht nur über https oder localhost, nicht über `file://` und nicht über eine LAN-IP mit http.
 4. Online: https://arti295.github.io/xreal-handtest/ (GitHub Pages aus `main`).

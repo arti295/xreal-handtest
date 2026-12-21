@@ -149,6 +149,8 @@ test('Zielübung zählt Treffer, Fehlgriffe und Zeit', () => {
   assert.equal(s.hits, 3);
   assert.equal(s.misses, 1);
   assert.equal(s.totalMs, 1600);
+  assert.deepEqual(s.times, [600, 500, 500]);
+  assert.equal(s.medianMs, 500);
   assert.equal(s.accuracy, 0.75);
   for (const p of run.targets) {
     assert.ok(p.x >= 116 && p.x <= 1084 && p.y >= 116 && p.y <= 684);

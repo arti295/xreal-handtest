@@ -27,13 +27,18 @@ In den Einstellungen unter „Cursor“ „Auf dem Tisch“ wählen. Der Cursor 
 
 Zehn Ziele erscheinen nacheinander und werden per Pinch getroffen. Gemessen werden Gesamtzeit, Zeit pro Ziel und Fehlgriffe (Pinch daneben). Die Einstellungen werden mitgeschrieben, so lassen sich „In der Luft“, „Auf dem Tisch“ und „Maus zum Vergleich“ direkt nebeneinanderstellen.
 
+- „Hand gegen Maus“ vergleicht den Median pro Ziel und die Fehlgriffe je Zielgröße mit der Maus. Es zählen die letzten drei Läufe mit gleichen Einstellungen. Urteil nach Faustregel: höchstens doppelte Maus-Zeit und weniger als ein Fehlgriff pro Lauf.
+- Bei Hand-Läufen werden Bilder/s, Erkennungsrate und Rechenzeit über den ganzen Lauf mitgespeichert.
+- Armmüdigkeit (1 bis 10) lässt sich für „In der Luft“ und „Auf dem Tisch“ eintragen.
+- „Als CSV sichern“ speichert alle Läufe samt Einzelzeiten als Datei.
+
 ## Datenschutz
 
 Das Kamerabild bleibt lokal. Die Handerkennung (MediaPipe Hand Landmarker) läuft im Browser; aus dem Netz geladen werden nur Programmcode, Handmodell und Schriften. Übungsergebnisse liegen nur im Speicher dieses Browsers.
 
 ## Tests
 
-`node --test test/gestures.test.mjs` prüft die Gestenlogik ohne Kamera.
+`node --test test/*.test.mjs` prüft Gestenlogik und Auswertung ohne Kamera (braucht Node).
 
 ## Weiterarbeiten am Mac Neo
 
