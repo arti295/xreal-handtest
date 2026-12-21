@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Handsteuerung im Browser testen: Fenster mit Pinch greifen, verschieben und per Wischen wechseln.">
+  <title>Handtest für die AR-Brille</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=boska@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>document.documentElement.classList.add("js")</script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="wordmark">Handtest</span>
+    <dl class="readout" aria-label="Messwerte">
+      <div><dt>Bilder pro Sekunde</dt><dd class="figure" id="m-fps">aus</dd></div>
+      <div><dt>Hand erkannt</dt><dd class="figure" id="m-rate">aus</dd></div>
+      <div><dt>Rechenzeit</dt><dd class="figure" id="m-infer">aus</dd></div>
+    </dl>
+    <p class="status" id="status" role="status" aria-live="polite">Kamera aus</p>
+    <nav class="actions" aria-label="Steuerung">
+      <button type="button" class="btn btn--primary" id="btn-camera">Kamera starten</button>
+      <button type="button" class="btn btn--ghost" id="btn-drill" aria-expanded="false" aria-controls="panel-drill">Zielübung</button>
+      <button type="button" class="btn btn--ghost" id="btn-settings" aria-expanded="false" aria-controls="panel-settings">Einstellungen</button>
+      <button type="button" class="btn btn--ghost" id="btn-help" aria-expanded="true" aria-controls="panel-help">Anleitung</button>
+      <button type="button" class="btn btn--ghost" id="btn-full">Vollbild</button>
+    </nav>
+  </header>
+
+  <main class="desk" id="desk">
+    <section class="win" data-win="notizen" aria-labelledby="w1">
+      <h2 class="win__title" id="w1">Notizen</h2>
+      <div class="win__body">
+        <p>Greif dieses Fenster mit einem Pinch und zieh es an eine andere Stelle.</p>
+      </div>
+    </section>
+    <section class="win" data-win="klick" aria-labelledby="w2">
+      <h2 class="win__title" id="w2">Klickfeld</h2>
+      <div class="win__body">
+        <button type="button" class="btn btn--ghost" data-count>Antippen</button>
+        <p class="win__meta">Treffer <span class="figure" data-count-out>0</span></p>
+      </div>
+    </section>
+    <section class="win" data-win="auswahl" aria-labelledby="w3">
+      <h2 class="win__title" id="w3">Auswahl</h2>
+      <div class="win__body">
+        <div class="choices" role="group" aria-label="Größe wählen">
+          <button type="button" class="chip" aria-pressed="false">Klein</button>
+          <button type="button" class="chip" aria-pressed="true">Mittel</button>
+          <button type="button" class="chip" aria-pressed="false">Groß</button>
+        </div>
+        <p class="win__meta">Kleine Ziele zeigen, wie genau der Cursor steht.</p>
+      </div>
+    </section>
+    <section class="win" data-win="lesen" aria-labelledby="w4">
+      <h2 class="win__title" id="w4">Lesefenster</h2>
+      <div class="win__body">
+        <p>Auf der Brille wirkt Schwarz durchsichtig. Prüf hier, ob Text in dieser Größe ruhig und scharf bleibt, während du die Hand bewegst.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-help" aria-labelledby="h-help">
+      <h2 id="h-help">So testest du</h2>
+      <ol class="steps">
+        <li>Brille per USB-C an den Mac stecken. Unter Systemeinstellungen, Displays, die Brille als Bildschirm nutzen (Spiegeln ist am einfachsten).</li>
+        <li>Diese Seite in Safari auf die Brille ziehen und Vollbild wählen.</li>
+        <li>Kamera starten und den Zugriff erlauben. Die Hand etwa 40 bis 60 cm vor die Kamera im Displayrahmen halten.</li>
+      </ol>
+      <table class="gestures">
+        <caption class="visually-hidden">Gesten</caption>
+        <tbody>
+          <tr><th scope="row">Daumen an Zeigefinger</th><td>greifen, klicken</td></tr>
+          <tr><th scope="row">Zusammen halten und bewegen</th><td>Fenster verschieben</td></tr>
+          <tr><th scope="row">Schnell nach links oder rechts wischen</th><td>nächstes Fenster</td></tr>
+          <tr><th scope="row">Offene Hand kurz ruhig halten</th><td>alles loslassen</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Müde Arme? In den Einstellungen „Auf dem Tisch“ wählen und das Display etwas nach hinten neigen, damit die Hand über der Tastatur im Bild ist.</p>
+      <p class="note">Das Kamerabild wird nur hier im Browser ausgewertet und nirgendwohin geschickt.</p>
+    </section>
+
+    <section class="panel" id="panel-settings" aria-labelledby="h-settings" hidden>
+      <h2 id="h-settings">Einstellungen</h2>
+      <form class="form" id="settings" onsubmit="return false">
+        <fieldset class="seg">
+          <legend>Eingabe</legend>
+          <label><input type="radio" name="source" value="hand" checked><span>Hand</span></label>
+          <label><input type="radio" name="source" value="mouse"><span>Maus zum Vergleich</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Welche Hand</legend>
+          <label><input type="radio" name="hand" value="right" checked><span>Rechts</span></label>
+          <label><input type="radio" name="hand" value="left"><span>Links</span></label>
+          <label><input type="radio" name="hand" value="any"><span>Egal</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Cursor</legend>
+          <label><input type="radio" name="mode" value="abs" checked><span>In der Luft</span></label>
+          <label><input type="radio" name="mode" value="rel"><span>Auf dem Tisch</span></label>
+        </fieldset>
+        <label class="range">
+          <span class="range__head"><span>Empfindlichkeit</span><output class="figure" data-out="gain">5</output></span>
+          <input type="range" name="gain" min="1" max="10" step="1" value="5">
+        </label>
+        <label class="range">
+          <span class="range__head"><span>Glättung</span><output class="figure" data-out="smooth">5</output></span>
+          <input type="range" name="smooth" min="0" max="10" step="1" value="5">
+        </label>
+        <label class="range">
+          <span class="range__head"><span>Pinch löst aus</span><output class="figure" data-out="pinch">5</output></span>
+          <input type="range" name="pinch" min="1" max="10" step="1" value="5">
+          <span class="hint">1 = Finger fest zusammen, 10 = schon bei kleinem Abstand</span>
+        </label>
+        <label class="check"><input type="checkbox" name="swipe" checked><span>Wischen erkennen</span></label>
+        <label class="check"><input type="checkbox" name="preview" checked><span>Kamerabild in der Ecke</span></label>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-drill" aria-labelledby="h-drill" hidden>
+      <h2 id="h-drill">Zielübung</h2>
+      <p class="note">Zehn Ziele erscheinen nacheinander. Jedes mit einem Pinch treffen. Ein Pinch daneben zählt als Fehlgriff. Die aktuellen Einstellungen werden mitgeschrieben, so lassen sich Varianten vergleichen.</p>
+      <fieldset class="seg">
+        <legend>Zielgröße</legend>
+        <label><input type="radio" name="tsize" value="24"><span>Klein</span></label>
+        <label><input type="radio" name="tsize" value="36" checked><span>Mittel</span></label>
+        <label><input type="radio" name="tsize" value="52"><span>Groß</span></label>
+      </fieldset>
+      <div class="row">
+        <button type="button" class="btn btn--primary" id="btn-drill-start">Übung starten</button>
+        <button type="button" class="btn btn--ghost" id="btn-drill-clear">Liste leeren</button>
+      </div>
+      <div class="results">
+        <p class="note" id="results-empty">Noch keine Durchgänge. Die Ergebnisse bleiben nur in diesem Browser.</p>
+        <table class="runs" id="runs" hidden>
+          <thead>
+            <tr><th scope="col">Nr.</th><th scope="col">Eingabe</th><th scope="col">Einstellung</th><th scope="col" class="num">Zeit</th><th scope="col" class="num">pro Ziel</th><th scope="col" class="num">Fehlgriffe</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="hud" id="hud" hidden>
+      <span>Ziel <span class="figure" id="hud-n">1</span> von 10</span>
+      <span>Fehlgriffe <span class="figure" id="hud-miss">0</span></span>
+      <span class="hud__esc">Abbrechen mit Esc</span>
+    </div>
+    <div class="target" id="target" hidden><span class="figure" id="target-n">1</span></div>
+  </main>
+
+  <div class="cursor" id="cursor" hidden aria-hidden="true"><span class="cursor__core"></span></div>
+
+  <figure class="preview" id="preview" hidden>
+    <video id="video" playsinline muted autoplay aria-hidden="true"></video>
+    <canvas id="overlay" width="320" height="240" aria-hidden="true"></canvas>
+    <figcaption class="visually-hidden">Kamerabild mit erkannten Handpunkten</figcaption>
+  </figure>
+
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <noscript><p class="noscript">Für die Handsteuerung braucht diese Seite JavaScript.</p></noscript>
+</body>
+</html>
